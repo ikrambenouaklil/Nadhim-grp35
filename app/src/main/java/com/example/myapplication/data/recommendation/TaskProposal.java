@@ -1,5 +1,7 @@
 package com.example.myapplication.data.recommendation;
 
+import com.example.myapplication.data.Task;
+
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -58,6 +60,31 @@ public final class TaskProposal {
                 duration, nullableValue(object, "reason"), confidence,
                 object.optBoolean("needs_clarification", false),
                 nullableValue(object, "clarification_question"));
+    }
+
+    public static TaskProposal forManualTask(Task task, int suggestedDuration, String reason) {
+        String requestedStart = task.date + "T" + String.format(java.util.Locale.ROOT, "%02d:%02d",
+                task.minutes / 60, task.minutes % 60);
+        return new TaskProposal("create_task", task.title, task.category, task.priority,
+                task.deadline, requestedStart, requestedStart, suggestedDuration,
+                reason, 0.9, false, null);
+    }
+
+    public static TaskProposal forManualTask(Task task,
+            com.example.myapplication.ai.TaskProposal modelProposal) {
+        String requestedStart = task.date + "T" + String.format(java.util.Locale.ROOT, "%02d:%02d",
+                task.minutes / 60, task.minutes % 60);
+        String start = modelProposal == null || modelProposal.suggestedStart == null
+                ? requestedStart : modelProposal.suggestedStart;
+        return new TaskProposal("create_task", task.title,
+                modelProposal == null || modelProposal.category == null ? task.category : modelProposal.category,
+                modelProposal == null || modelProposal.priority == null ? task.priority : modelProposal.priority,
+                task.deadline, start, requestedStart,
+                modelProposal == null || modelProposal.durationMinutes == null
+                        ? task.duration : modelProposal.durationMinutes,
+                modelProposal == null ? "" : modelProposal.reason,
+                modelProposal == null ? 0.9 : modelProposal.confidence,
+                false, null);
     }
 
     private static String value(JSONObject object, String key, String fallback) {

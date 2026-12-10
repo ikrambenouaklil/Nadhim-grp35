@@ -5,6 +5,7 @@ import com.example.myapplication.util.UiUtils;
 import com.example.myapplication.util.DateUtils;
 import com.example.myapplication.data.TaskStore;
 import com.example.myapplication.data.Task;
+import com.example.myapplication.data.recommendation.ScheduleInsight;
 import com.example.myapplication.ui.dialog.TaskEditorDialog;
 import com.example.myapplication.ui.dialog.TaskDialogs;
 import com.example.myapplication.data.Priority;
@@ -75,6 +76,7 @@ public class CalendarFragment extends Fragment {
     private TextView weekTab;
     private TextView monthTab;
     private TextView addTaskToDateButton;
+    private TextView calendarSuggestionMessage;
 
     // =====================================================================
     // Lifecycle
@@ -122,6 +124,7 @@ public class CalendarFragment extends Fragment {
         weekTab = contentView.findViewById(R.id.weekTab);
         monthTab = contentView.findViewById(R.id.monthTab);
         addTaskToDateButton = contentView.findViewById(R.id.addTaskToDateButton);
+        calendarSuggestionMessage = contentView.findViewById(R.id.calendarSuggestionMessage);
     }
 
     private void attachListeners() {
@@ -175,6 +178,9 @@ public class CalendarFragment extends Fragment {
         }
 
         renderAgenda();
+        ScheduleInsight.Insight insight = ScheduleInsight.forDate(
+                DateUtils.dateKey(selectedDate), events);
+        calendarSuggestionMessage.setText(insight.title + "\n" + insight.body);
 
     }
 

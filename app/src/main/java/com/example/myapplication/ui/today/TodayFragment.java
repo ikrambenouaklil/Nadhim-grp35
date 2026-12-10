@@ -7,6 +7,7 @@ import com.example.myapplication.ui.dialog.TaskDialogs;
 import com.example.myapplication.data.Priority;
 import com.example.myapplication.util.DateUtils;
 import com.example.myapplication.data.SessionManager;
+import com.example.myapplication.data.recommendation.ScheduleInsight;
 
 import android.app.Fragment;
 import android.graphics.Paint;
@@ -119,6 +120,9 @@ public class TodayFragment extends Fragment {
         tasksContainer.removeAllViews();
         for (Task task : todaysTasks) addTaskRow(task);
         emptyTasksMessage.setVisibility(todaysTasks.isEmpty() ? View.VISIBLE : View.GONE);
+        ScheduleInsight.Insight insight = ScheduleInsight.forToday(todaysTasks);
+        ((TextView) contentView.findViewById(R.id.todaySuggestionTitle)).setText(insight.title);
+        ((TextView) contentView.findViewById(R.id.todaySuggestionBody)).setText(insight.body);
         updateProgress();
     }
 

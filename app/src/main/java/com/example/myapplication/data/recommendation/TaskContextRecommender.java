@@ -37,7 +37,7 @@ public final class TaskContextRecommender {
         LocalDate deadline = parseDate(proposal.deadline);
         LocalDateTime modelTime = parseStart(proposal.suggestedStart);
         LocalDateTime requestedTime = parseStart(proposal.requestedStart);
-        LocalDateTime targetTime = requestedTime == null ? modelTime : requestedTime;
+        LocalDateTime targetTime = modelTime == null ? requestedTime : modelTime;
         if (deadline == null && targetTime == null) {
             return Recommendation.needsClarification(
                     "When would you like to schedule this task?", proposal.reason, proposal.confidence);
@@ -80,7 +80,8 @@ public final class TaskContextRecommender {
         if (priority == Priority.NONE) priority = inferPriority(deadline, today);
         String category = proposal.category == null || proposal.category.trim().isEmpty()
                 ? inferCategory(proposal.title) : proposal.category.trim();
-        boolean moved = targetTime != null && !selected.equals(targetTime);
+        boolean moved = (targetTime != null && !selected.equals(targetTime))
+                || (requestedTime != null && !selected.equals(requestedTime));
         String reason = proposal.reason == null ? "" : proposal.reason.trim();
         if (moved) {
             String explanation = adjustmentReason(targetTime, requestedTime, duration, tasks, now, selected);
@@ -102,7 +103,8 @@ public final class TaskContextRecommender {
         if (requested != null && requested.isBefore(now)) {
             return "The requested time has already passed, so the next available slot is " + selectedTime + ".";
         }
-        if (target != null) {
+        LocalDateTime conflictTime = requested == null ? target : requested;
+        if (conflictTime != null && !fits(conflictTime, duration, tasks, null)) {
             for (Task task : tasks) {
                 if (task == null || task.done || task.date == null) continue;
                 LocalDate taskDate = parseDate(task.date);
@@ -110,12 +112,15 @@ public final class TaskContextRecommender {
                 LocalDateTime busyStart = taskDate.atStartOfDay()
                         .plusMinutes(Math.max(0, Math.min(1439, task.minutes)));
                 LocalDateTime busyEnd = busyStart.plusMinutes(Math.max(0, task.duration));
-                if (target.isBefore(busyEnd) && target.plusMinutes(duration).isAfter(busyStart)) {
+                if (conflictTime.isBefore(busyEnd) && conflictTime.plusMinutes(duration).isAfter(busyStart)) {
                     String title = task.title == null || task.title.trim().isEmpty()
                             ? "another task" : task.title;
                     return "Your requested time overlaps " + title + ", so I suggest " + selectedTime + ".";
                 }
             }
+        }
+        if (requested != null && target != null && !requested.equals(target)) {
+            return "The suggested time differs from the time you requested. Review it before adding the task.";
         }
         return "I couldn't use the requested time, so I suggest the next available slot: " + selectedTime + ".";
     }

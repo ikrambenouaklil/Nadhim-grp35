@@ -157,6 +157,7 @@
                     android:textSize="9sp" />
 
                 <TextView
+                    android:id="@+id/todaySuggestionTitle"
                     style="@style/Text"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -167,6 +168,7 @@
                     android:textSize="13sp" />
 
                 <TextView
+                    android:id="@+id/todaySuggestionBody"
                     style="@style/Text"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"

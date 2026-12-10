@@ -177,10 +177,11 @@
                     android:textStyle="bold" />
 
                 <TextView
+                    android:id="@+id/calendarSuggestionMessage"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="7dp"
-                    android:text="Leave a little space between tasks so your schedule stays flexible. AI suggestions will be available later."
+                    android:text="Reviewing your schedule..."
                     android:textColor="@color/card_text_secondary"
                     android:textSize="12sp" />
             </LinearLayout>
