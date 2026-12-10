@@ -430,17 +430,40 @@ final class AssistantChat {
         requestInFlight = false;
         sendButton.setEnabled(true);
 
-        String message = error.getMessage() == null ? "" : error.getMessage();
+        String message = failureMessages(error).toLowerCase(Locale.ROOT);
+        Throwable root = error;
+        while (root.getCause() != null && root.getCause() != root) root = root.getCause();
         String userMessage;
         if (error instanceof IOException) {
-            userMessage = message;
-        } else if (message.contains("Permission denied") || message.contains("AppCheck")) {
-            userMessage = "Firebase denied the Gemini request. Check AI Logic access and register this debug build's App Check token.";
+            userMessage = root.getMessage() == null ? error.getMessage() : root.getMessage();
+        } else if (message.contains("appcheck") || message.contains("app check")
+                || message.contains("attestation")) {
+            userMessage = "Firebase rejected the App Check debug token. Register this device's current token under App Check for the nadhim-46d43 Android app, then retry.";
+        } else if (message.contains("413") || message.contains("too large")
+                || message.contains("request size")) {
+            userMessage = "This attachment is too large for one Gemini request. Try a smaller file or fewer attachments.";
+        } else if (message.contains("unsupported mime") || message.contains("unsupported file")
+                || message.contains("invalid mime")) {
+            userMessage = "Gemini rejected this file format. Try a PDF, TXT, PNG, JPG, or WEBP file.";
+        } else if (root.getMessage() != null && !root.getMessage().trim().isEmpty()) {
+            userMessage = "Gemini request failed: " + root.getMessage();
         } else {
             userMessage = "I couldn't reach Gemini. Check your connection and Firebase AI Logic setup, then try again.";
         }
         chatMessages.addView(chatBubble(userMessage, false));
         scrollToBottom();
+    }
+
+    private static String failureMessages(Throwable error) {
+        StringBuilder messages = new StringBuilder();
+        Throwable current = error;
+        int depth = 0;
+        while (current != null && depth++ < 8) {
+            if (current.getMessage() != null) messages.append(current.getMessage()).append(' ');
+            if (current.getCause() == current) break;
+            current = current.getCause();
+        }
+        return messages.toString();
     }
 
     private void trimConversation() {
