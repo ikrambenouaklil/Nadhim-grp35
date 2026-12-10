@@ -6,6 +6,8 @@ import com.example.myapplication.util.DateUtils;
 import com.example.myapplication.data.TaskStore;
 import com.example.myapplication.data.Task;
 import com.example.myapplication.data.recommendation.ScheduleInsight;
+import com.example.myapplication.data.recommendation.TaskContextSummary;
+import com.example.myapplication.data.recommendation.GeminiScheduleInsight;
 import com.example.myapplication.ui.dialog.TaskEditorDialog;
 import com.example.myapplication.ui.dialog.TaskDialogs;
 import com.example.myapplication.data.Priority;
@@ -77,6 +79,8 @@ public class CalendarFragment extends Fragment {
     private TextView monthTab;
     private TextView addTaskToDateButton;
     private TextView calendarSuggestionMessage;
+    private String lastGeminiInsightKey = "";
+    private String lastGeminiInsightAnswer = "";
 
     // =====================================================================
     // Lifecycle
@@ -181,7 +185,29 @@ public class CalendarFragment extends Fragment {
         ScheduleInsight.Insight insight = ScheduleInsight.forDate(
                 DateUtils.dateKey(selectedDate), events);
         calendarSuggestionMessage.setText(insight.title + "\n" + insight.body);
+        requestGeminiInsight(DateUtils.dateKey(selectedDate));
 
+    }
+
+    private void requestGeminiInsight(String dateKey) {
+        String requestKey = dateKey + TaskContextSummary.from(events).toJson();
+        if (requestKey.equals(lastGeminiInsightKey)) {
+            if (!lastGeminiInsightAnswer.isEmpty()) {
+                calendarSuggestionMessage.setText("Nadhim suggests\n" + lastGeminiInsightAnswer);
+            }
+            return;
+        }
+        lastGeminiInsightKey = requestKey;
+        lastGeminiInsightAnswer = "";
+        GeminiScheduleInsight.request(getActivity(), dateKey, events, new GeminiScheduleInsight.Callback() {
+            @Override public void onInsight(String answer) {
+                if (contentView == null || !requestKey.equals(lastGeminiInsightKey)) return;
+                lastGeminiInsightAnswer = answer;
+                calendarSuggestionMessage.setText("Nadhim suggests\n" + answer);
+            }
+
+            @Override public void onUnavailable(Throwable error) { /* Keep the local schedule insight. */ }
+        });
     }
 
     private void styleTabs() {

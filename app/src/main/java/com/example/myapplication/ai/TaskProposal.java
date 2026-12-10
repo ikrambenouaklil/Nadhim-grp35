@@ -35,13 +35,14 @@ public final class TaskProposal {
     public final Integer durationMinutes;
     public final String reason;
     public final String answer;
+    public final String attachmentContext;
     public final double confidence;
     public final boolean needsClarification;
     public final String clarificationQuestion;
 
     private TaskProposal(Intent intent, String title, String category, String priority,
                          String deadline, String suggestedStart, String requestedStart, Integer durationMinutes,
-                         String reason, String answer, double confidence, boolean needsClarification,
+                         String reason, String answer, String attachmentContext, double confidence, boolean needsClarification,
                          String clarificationQuestion) {
         this.intent = intent;
         this.title = title;
@@ -53,6 +54,7 @@ public final class TaskProposal {
         this.durationMinutes = durationMinutes;
         this.reason = reason;
         this.answer = answer;
+        this.attachmentContext = attachmentContext;
         this.confidence = confidence;
         this.needsClarification = needsClarification;
         this.clarificationQuestion = clarificationQuestion;
@@ -76,6 +78,7 @@ public final class TaskProposal {
         Integer duration = nullableInteger(object, "duration_minutes");
         String reason = nullableString(object, "reason");
         String answer = nullableString(object, "answer");
+        String attachmentContext = nullableString(object, "attachment_context");
         double confidence = requiredNumber(object, "confidence");
         boolean needsClarification = requiredBoolean(object, "needs_clarification");
         String clarificationQuestion = nullableString(object, "clarification_question");
@@ -115,8 +118,11 @@ public final class TaskProposal {
             throw new IllegalArgumentException("Assistant answer is too long");
         }
 
+        if (attachmentContext != null && attachmentContext.length() > 6000) {
+            throw new IllegalArgumentException("Attachment context is too long");
+        }
         return new TaskProposal(intent, title, category, priority, deadline, suggestedStart, requestedStart,
-                duration, reason, answer, confidence, needsClarification, clarificationQuestion);
+                duration, reason, answer, attachmentContext, confidence, needsClarification, clarificationQuestion);
     }
 
     public Task toConfirmedTask(long id, String editedTitle, String editedCategory,

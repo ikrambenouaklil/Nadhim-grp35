@@ -8,6 +8,8 @@ import com.example.myapplication.data.Priority;
 import com.example.myapplication.util.DateUtils;
 import com.example.myapplication.data.SessionManager;
 import com.example.myapplication.data.recommendation.ScheduleInsight;
+import com.example.myapplication.data.recommendation.TaskContextSummary;
+import com.example.myapplication.data.recommendation.GeminiScheduleInsight;
 
 import android.app.Fragment;
 import android.graphics.Paint;
@@ -36,6 +38,8 @@ public class TodayFragment extends Fragment {
     private LinearLayout tasksContainer;
     private TextView emptyTasksMessage;
     private List<Task> todaysTasks = new ArrayList<>();
+    private String lastGeminiInsightKey = "";
+    private String lastGeminiInsightAnswer = "";
 
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container,
@@ -104,9 +108,10 @@ public class TodayFragment extends Fragment {
     private void loadTodaysTasks() {
         String todayKey = DateUtils.todayKey();
         todaysTasks.clear();
+        List<Task> allTasks = new TaskStore(getActivity()).getAll();
 
         // Keep today's tasks visible and carry unfinished overdue tasks forward.
-        for (Task task : new TaskStore(getActivity()).getAll()) {
+        for (Task task : allTasks) {
             if (task.date == null) continue;
             boolean dueToday = todayKey.equals(task.date);
             boolean overdue = task.date.compareTo(todayKey) < 0 && !task.done;
@@ -123,7 +128,33 @@ public class TodayFragment extends Fragment {
         ScheduleInsight.Insight insight = ScheduleInsight.forToday(todaysTasks);
         ((TextView) contentView.findViewById(R.id.todaySuggestionTitle)).setText(insight.title);
         ((TextView) contentView.findViewById(R.id.todaySuggestionBody)).setText(insight.body);
+        requestGeminiInsight(todayKey, allTasks);
         updateProgress();
+    }
+
+    private void requestGeminiInsight(String dateKey, List<Task> allTasks) {
+        String requestKey = dateKey + TaskContextSummary.from(allTasks).toJson();
+        if (requestKey.equals(lastGeminiInsightKey)) {
+            if (!lastGeminiInsightAnswer.isEmpty() && contentView != null) {
+                ((TextView) contentView.findViewById(R.id.todaySuggestionTitle))
+                        .setText("Nadhim's schedule insight");
+                ((TextView) contentView.findViewById(R.id.todaySuggestionBody)).setText(lastGeminiInsightAnswer);
+            }
+            return;
+        }
+        lastGeminiInsightKey = requestKey;
+        lastGeminiInsightAnswer = "";
+        GeminiScheduleInsight.request(getActivity(), dateKey, allTasks, new GeminiScheduleInsight.Callback() {
+            @Override public void onInsight(String answer) {
+                if (contentView == null || !requestKey.equals(lastGeminiInsightKey)) return;
+                lastGeminiInsightAnswer = answer;
+                ((TextView) contentView.findViewById(R.id.todaySuggestionTitle))
+                        .setText("Nadhim's schedule insight");
+                ((TextView) contentView.findViewById(R.id.todaySuggestionBody)).setText(answer);
+            }
+
+            @Override public void onUnavailable(Throwable error) { /* Keep the local schedule insight. */ }
+        });
     }
 
     private void addTaskRow(Task task) {
