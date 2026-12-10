@@ -52,6 +52,25 @@ public final class TaskContextRecommender {
         LocalDate today = LocalDate.now();
         // Preserve an explicitly requested time that is only a few minutes ahead.
         LocalDateTime now = LocalDateTime.now().plusMinutes(1);
+        LocalDateTime duplicateTime = requestedTime == null ? targetTime : requestedTime;
+        if (duplicateTime != null) {
+            String normalizedTitle = proposal.title.trim();
+            for (Task existing : tasks) {
+                if (existing == null || existing.title == null || existing.date == null) continue;
+                int existingMinutes = Math.max(0, Math.min(1439, existing.minutes));
+                if (normalizedTitle.equalsIgnoreCase(existing.title.trim())
+                        && duplicateTime.toLocalDate().toString().equals(existing.date)
+                        && duplicateTime.getHour() * 60 + duplicateTime.getMinute() == existingMinutes) {
+                    String when = duplicateTime.toLocalDate() + " at "
+                            + String.format(java.util.Locale.ROOT, "%02d:%02d",
+                            duplicateTime.getHour(), duplicateTime.getMinute());
+                    return Recommendation.needsClarification(
+                            "You already have \"" + existing.title + "\" scheduled for " + when
+                                    + ". Do you want to add it again or choose another time?",
+                            proposal.reason, proposal.confidence);
+                }
+            }
+        }
         if (deadline != null && deadline.isBefore(today)) {
             return Recommendation.needsClarification(
                     "This deadline has passed. Should I choose a new date?", proposal.reason, proposal.confidence);
