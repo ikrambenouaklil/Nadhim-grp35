@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="18dp">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Review and edit the suggestion before adding it. A deadline is separate from the suggested start time."
+            android:textColor="@color/chat_text_secondary"
+            android:textSize="13sp" />
+
+        <TextView
+            android:id="@+id/aiProposalScheduleSummary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_chat_composer"
+            android:padding="10dp"
+            android:textColor="@color/chat_text_primary"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:text="Task title"
+            android:textColor="@color/chat_text_primary"
+            android:textStyle="bold" />
+
+        <EditText
+            android:id="@+id/aiProposalTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Task title"
+            android:inputType="textCapSentences"
+            android:singleLine="true" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Category (recommendation)"
+            android:textColor="@color/chat_text_primary"
+            android:textStyle="bold" />
+
+        <Spinner
+            android:id="@+id/aiProposalCategory"
+            android:layout_width="match_parent"
+            android:layout_height="48dp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Priority (recommendation)"
+            android:textColor="@color/chat_text_primary"
+            android:textStyle="bold" />
+
+        <Spinner
+            android:id="@+id/aiProposalPriority"
+            android:layout_width="match_parent"
+            android:layout_height="48dp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Deadline (optional, YYYY-MM-DD)"
+            android:textColor="@color/chat_text_primary"
+            android:textStyle="bold" />
+
+        <EditText
+            android:id="@+id/aiProposalDeadline"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Not specified"
+            android:inputType="text"
+            android:singleLine="true" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Start date and time (local time, 24-hour clock)"
+            android:textColor="@color/chat_text_primary"
+            android:textStyle="bold" />
+
+        <EditText
+            android:id="@+id/aiProposalStart"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Example: 2026-12-10T15:00"
+            android:inputType="text"
+            android:singleLine="true" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Duration in minutes (required)"
+            android:textColor="@color/chat_text_primary"
+            android:textStyle="bold" />
+
+        <EditText
+            android:id="@+id/aiProposalDuration"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Enter minutes"
+            android:inputType="number"
+            android:singleLine="true" />
+
+        <TextView
+            android:id="@+id/aiProposalReason"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:textColor="@color/chat_text_secondary"
+            android:textSize="13sp" />
+
+        <TextView
+            android:id="@+id/aiProposalConfidence"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:textColor="@color/chat_text_secondary"
+            android:textSize="12sp" />
+    </LinearLayout>
+</ScrollView>

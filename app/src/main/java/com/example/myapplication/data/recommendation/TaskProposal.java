@@ -1,0 +1,73 @@
+package com.example.myapplication.data.recommendation;
+
+import org.json.JSONException;
+import org.json.JSONObject;
+
+/** The stable JSON contract between Gemini and the Android task planner. */
+public final class TaskProposal {
+    public final String intent;
+    public final String title;
+    public final String category;
+    public final String priority;
+    public final String deadline;
+    public final String suggestedStart;
+    public final String requestedStart;
+    public final Integer durationMinutes;
+    public final String reason;
+    public final double confidence;
+    public final boolean needsClarification;
+    public final String clarificationQuestion;
+
+    private TaskProposal(String intent, String title, String category, String priority,
+                         String deadline, String suggestedStart, String requestedStart, Integer durationMinutes,
+                         String reason, double confidence, boolean needsClarification,
+                         String clarificationQuestion) {
+        this.intent = intent;
+        this.title = title;
+        this.category = category;
+        this.priority = priority;
+        this.deadline = deadline;
+        this.suggestedStart = suggestedStart;
+        this.requestedStart = requestedStart;
+        this.durationMinutes = durationMinutes;
+        this.reason = reason;
+        this.confidence = confidence;
+        this.needsClarification = needsClarification;
+        this.clarificationQuestion = clarificationQuestion;
+    }
+
+    public static TaskProposal fromGeminiJson(String response) throws JSONException {
+        if (response == null || response.trim().isEmpty()) {
+            throw new JSONException("Gemini returned an empty response");
+        }
+        String json = response.trim();
+        if (json.startsWith("```")) {
+            json = json.replaceFirst("^```(?:json)?\\s*", "").replaceFirst("\\s*```$", "").trim();
+        }
+        JSONObject object = new JSONObject(json);
+        Integer duration = null;
+        if (!object.isNull("duration_minutes") && object.has("duration_minutes")) {
+            duration = Math.max(15, Math.min(720, object.optInt("duration_minutes", 30)));
+        }
+        double confidence = Math.max(0.0, Math.min(1.0, object.optDouble("confidence", 0.5)));
+        return new TaskProposal(
+                value(object, "intent", "other"), nullableValue(object, "title"),
+                nullableValue(object, "category"), nullableValue(object, "priority"),
+                nullableValue(object, "deadline"), nullableValue(object, "suggested_start"),
+                nullableValue(object, "requested_start"),
+                duration, nullableValue(object, "reason"), confidence,
+                object.optBoolean("needs_clarification", false),
+                nullableValue(object, "clarification_question"));
+    }
+
+    private static String value(JSONObject object, String key, String fallback) {
+        String result = object.optString(key, fallback);
+        return result == null || result.trim().isEmpty() ? fallback : result.trim();
+    }
+
+    private static String nullableValue(JSONObject object, String key) {
+        if (!object.has(key) || object.isNull(key)) return null;
+        String result = object.optString(key, "").trim();
+        return result.isEmpty() || "null".equalsIgnoreCase(result) ? null : result;
+    }
+}
