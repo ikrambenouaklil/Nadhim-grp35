@@ -47,7 +47,7 @@ public final class TaskAssistantService {
                     + "editable recommendations, not confirmed facts; use null when no reasonable "
                     + "recommendation can be made. Do not copy a recommendation into deadline. "
                     + "If the user explicitly asks for a start date/time, echo it exactly in requested_start (YYYY-MM-DDTHH:mm, using the provided local date); otherwise requested_start must be null. Never silently replace an explicit requested time; explain any alternative in reason. "
-                    + "Resolve relative dates only from the provided local date. Use create_task when the user asks to add a task, or when an attachment contains exactly one clear actionable task; in the latter case, present only a proposal for review. For attachments sent without a specific text request, analyze their readable content. If there are several actionable tasks, list the clearest candidates in answer and ask which one to plan. If no task is identifiable, summarize what the file or image contains. For explicit image/document analysis questions, answer them using the attachment content. Put user-facing analysis in answer; never claim an extracted task was saved. "
+                    + "Resolve relative dates only from the provided local date. Use create_task when the user asks to add a task, or when an attachment contains exactly one clear actionable task; in the latter case, present only a proposal for review. For attachments sent without a specific text request, analyze their readable content. If there are several actionable tasks, list at most three clear candidates in answer and ask which one to plan. If no task is identifiable, summarize what the file or image contains. For explicit image/document analysis questions, answer them using the attachment content. Keep answer concise (at most 1200 characters); do not transcribe the whole file. Put user-facing analysis in answer; never claim an extracted task was saved. "
                     + "For all other requests, use update_task, complete_task, "
                     + "delete_task, ask_question, or other for other requests. Do not claim that any "
                     + "task was saved or changed. Set needs_clarification true and ask the user a "
@@ -78,7 +78,7 @@ public final class TaskAssistantService {
         properties.put("reason", Schema.str(
                 "Short explanation for a recommendation, or null.", true));
         properties.put("answer", Schema.str(
-                "User-facing answer or attachment summary. For a task proposal, briefly state what was extracted. Use null only when no answer is needed.", true));
+                "Concise user-facing answer or attachment summary, at most 1200 characters. For a task proposal, briefly state what was extracted. Use null only when no answer is needed.", true));
         properties.put("confidence", Schema.numDouble(
                 "Confidence from 0 to 1.", false, null, 0.0, 1.0));
         properties.put("needs_clarification", new Schema(
@@ -96,7 +96,7 @@ public final class TaskAssistantService {
         GenerationConfig config = new GenerationConfig.Builder()
                 .setResponseMimeType("application/json")
                 .setResponseSchema(responseSchema)
-                .setMaxOutputTokens(1024)
+                .setMaxOutputTokens(3072)
                 .build();
         Content instructions = new Content.Builder().addText(SYSTEM_INSTRUCTION).build();
         GenerativeModel generativeModel = FirebaseAI.getInstance(GenerativeBackend.googleAI())
