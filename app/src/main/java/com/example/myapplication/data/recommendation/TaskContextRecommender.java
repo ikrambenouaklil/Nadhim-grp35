@@ -100,10 +100,8 @@ public final class TaskContextRecommender {
                                            LocalDateTime selected) {
         String selectedTime = selected.toLocalDate() + " at "
                 + String.format(java.util.Locale.ROOT, "%02d:%02d", selected.getHour(), selected.getMinute());
-        if (requested != null && requested.isBefore(now)) {
-            return "The requested time has already passed, so the next available slot is " + selectedTime + ".";
-        }
         LocalDateTime conflictTime = requested == null ? target : requested;
+        String conflictingTitle = null;
         if (conflictTime != null && !fits(conflictTime, duration, tasks, null)) {
             for (Task task : tasks) {
                 if (task == null || task.done || task.date == null) continue;
@@ -113,11 +111,20 @@ public final class TaskContextRecommender {
                         .plusMinutes(Math.max(0, Math.min(1439, task.minutes)));
                 LocalDateTime busyEnd = busyStart.plusMinutes(Math.max(0, task.duration));
                 if (conflictTime.isBefore(busyEnd) && conflictTime.plusMinutes(duration).isAfter(busyStart)) {
-                    String title = task.title == null || task.title.trim().isEmpty()
+                    conflictingTitle = task.title == null || task.title.trim().isEmpty()
                             ? "another task" : task.title;
-                    return "Your requested time overlaps " + title + ", so I suggest " + selectedTime + ".";
+                    break;
                 }
             }
+        }
+        if (conflictingTitle != null) {
+            String prefix = requested != null && requested.isBefore(now)
+                    ? "The requested time has passed and overlaps "
+                    : "Your requested time overlaps ";
+            return prefix + conflictingTitle + ", so I suggest " + selectedTime + ".";
+        }
+        if (requested != null && requested.isBefore(now)) {
+            return "The requested time has already passed, so the next available slot is " + selectedTime + ".";
         }
         if (requested != null && target != null && !requested.equals(target)) {
             return "The suggested time differs from the time you requested. Review it before adding the task.";
