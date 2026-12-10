@@ -27,6 +27,7 @@ import com.google.firebase.ai.type.GenerateContentResponse;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.io.IOException;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
@@ -119,7 +120,7 @@ public class TaskReviewActivity extends NadhimActivity {
                         runOnUiThread(() -> useLocalRecommendation(existingTasks, error));
                     }
                 }, MoreExecutors.directExecutor());
-            } catch (RuntimeException error) {
+            } catch (IOException | RuntimeException error) {
                 Log.e(TAG, "Could not prepare Gemini schedule recommendation", error);
                 runOnUiThread(() -> useLocalRecommendation(existingTasks, error));
             }

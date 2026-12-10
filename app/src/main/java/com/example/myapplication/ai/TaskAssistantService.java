@@ -28,7 +28,7 @@ import java.util.Map;
 
 /** Gemini request construction and transport, kept separate from chat presentation. */
 public final class TaskAssistantService {
-    private static final String MODEL_NAME = "gemini-4-hydrogen";
+    private static final String MODEL_NAME = "gemini-3.5-flash-lite";
     private static final int MAX_ATTACHMENTS = 5;
     private static final int MAX_IMAGES = 3;
     private static final int MAX_FILE_BYTES = 10 * 1024 * 1024;
@@ -98,7 +98,7 @@ public final class TaskAssistantService {
         GenerationConfig config = new GenerationConfig.Builder()
                 .setResponseMimeType("application/json")
                 .setResponseSchema(responseSchema)
-                .setMaxOutputTokens(3072)
+                .setMaxOutputTokens(8192)
                 .build();
         Content instructions = new Content.Builder().addText(SYSTEM_INSTRUCTION).build();
         GenerativeModel generativeModel = FirebaseAI.getInstance(GenerativeBackend.googleAI())

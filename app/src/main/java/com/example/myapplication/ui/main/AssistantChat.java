@@ -451,6 +451,8 @@ final class AssistantChat {
         } else if (message.contains("appcheck") || message.contains("app check")
                 || message.contains("attestation")) {
             userMessage = "Firebase rejected the App Check debug token. Register this device's current token under App Check for the nadhim-46d43 Android app, then retry.";
+        } else if (message.contains("max_tokens") || message.contains("max tokens")) {
+            userMessage = "Gemini could not finish analyzing the full file in one reply. Try attaching fewer pages or a smaller file, or ask about one day/group at a time.";
         } else if (message.contains("429") || message.contains("resource_exhausted")
                 || message.contains("quota") || message.contains("free_tier_requests")) {
             userMessage = "Gemini request limit for this model is reached for now. The schedule context is kept in this chat; try again when the quota is available. No tasks were lost.";
