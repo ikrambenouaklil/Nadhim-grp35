@@ -143,7 +143,6 @@ public final class TaskContextRecommender {
                 : proposal.durationMinutes;
         duration = Math.max(15, Math.min(720, duration));
         LocalDateTime requested = parseStart(proposal.requestedStart);
-        if (requested == null) requested = parseStart(proposal.suggestedStart);
         int preferredMinutes = requested == null
                 ? (context.preferredStartHour == null ? 17 : context.preferredStartHour) * 60
                 : requested.getHour() * 60 + requested.getMinute();
