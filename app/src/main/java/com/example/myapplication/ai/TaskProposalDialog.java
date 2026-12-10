@@ -40,14 +40,14 @@ public final class TaskProposalDialog {
 
         title.setText(suggestion.title == null ? "" : suggestion.title);
         due.setText(deadline == null ? "" : deadline);
-        String startValue = suggestion.date + "T" + com.example.myapplication.util.DateUtils.formatTime(suggestion.minutes);
-        start.setText(startValue);
+        String initialStartValue = suggestion.date + "T" + com.example.myapplication.util.DateUtils.formatTime(suggestion.minutes);
+        start.setText(initialStartValue);
         String readableStart;
         try {
-            readableStart = LocalDateTime.parse(startValue).format(DateTimeFormatter.ofPattern(
+            readableStart = LocalDateTime.parse(initialStartValue).format(DateTimeFormatter.ofPattern(
                     "EEEE, d MMMM yyyy 'at' HH:mm", Locale.getDefault()));
         } catch (DateTimeParseException ignored) {
-            readableStart = startValue;
+            readableStart = initialStartValue;
         }
         scheduleSummary.setText("Proposed schedule\n" + readableStart
                 + (reason == null || reason.trim().isEmpty() ? "" : "\n" + reason));
