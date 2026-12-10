@@ -13,6 +13,7 @@ import com.google.common.util.concurrent.MoreExecutors;
 import com.google.firebase.ai.type.Content;
 import com.google.firebase.ai.type.GenerateContentResponse;
 
+import java.io.IOException;
 import java.text.SimpleDateFormat;
 import java.util.Collections;
 import java.util.Date;
@@ -69,7 +70,7 @@ public final class GeminiScheduleInsight {
                         MAIN.post(() -> callback.onUnavailable(error));
                     }
                 }, MoreExecutors.directExecutor());
-            } catch (RuntimeException error) {
+            } catch (IOException | RuntimeException error) {
                 Log.w(TAG, "Could not request Gemini schedule insight", error);
                 MAIN.post(() -> callback.onUnavailable(error));
             }
