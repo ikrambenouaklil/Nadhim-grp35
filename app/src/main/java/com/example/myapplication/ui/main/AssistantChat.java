@@ -288,6 +288,10 @@ final class AssistantChat {
                 chatMessages.addView(chatBubble(proposal.clarificationQuestion, false));
                 return;
             }
+            if ("daily".equalsIgnoreCase(plan.repeatFrequency)) {
+                saveDailyBatch(proposal, plan);
+                return;
+            }
             if (proposal.title != null) {
                 TaskContextRecommender.Recommendation recommendation =
                         TaskContextRecommender.recommend(plan, new TaskStore(activity).getAll());
@@ -332,6 +336,47 @@ final class AssistantChat {
         }
     }
 
+    private void saveDailyBatch(TaskProposal proposal,
+            com.example.myapplication.data.recommendation.TaskProposal plan) {
+        TaskStore store = new TaskStore(activity);
+        TaskContextRecommender.BatchRecommendation batch =
+                TaskContextRecommender.recommendDailyBatch(plan, store.getAll());
+        if (!batch.isAvailable()) {
+            chatMessages.addView(chatBubble(batch.failureMessage, false));
+            scrollToBottom();
+            return;
+        }
+        if (batch.tasks.isEmpty()) {
+            chatMessages.addView(chatBubble("This daily task is already scheduled for every requested day. I didn't add duplicates.", false));
+            scrollToBottom();
+            return;
+        }
+        if (!store.addAll(batch.tasks)) {
+            chatMessages.addView(chatBubble("I couldn't save the daily plan. No tasks were added.", false));
+            scrollToBottom();
+            return;
+        }
+        if (activity instanceof MainActivity) {
+            ((MainActivity) activity).refreshTasksAfterAssistantAdded();
+        }
+        StringBuilder summary = new StringBuilder("Added ")
+                .append(batch.tasks.size()).append(" daily sessions for ")
+                .append(proposal.title).append(" (")
+                .append(com.example.myapplication.util.DateUtils.formatDuration(batch.tasks.get(0).duration))
+                .append(" each): ");
+        for (int i = 0; i < batch.tasks.size(); i++) {
+            if (i > 0) summary.append("; ");
+            Task task = batch.tasks.get(i);
+            summary.append(com.example.myapplication.util.DateUtils.formatLong(task.date))
+                    .append(" at ").append(com.example.myapplication.util.DateUtils.formatTime(task.minutes));
+        }
+        if (batch.alreadyScheduled > 0) {
+            summary.append(". ").append(batch.alreadyScheduled)
+                    .append(" existing session(s) were left unchanged.");
+        }
+        chatMessages.addView(chatBubble(summary.toString(), false));
+        scrollToBottom();
+    }
     private void showScheduleChangeConfirmation(TaskProposal proposal,
             TaskContextRecommender.Recommendation recommendation) {
         Task suggested = recommendation.task;

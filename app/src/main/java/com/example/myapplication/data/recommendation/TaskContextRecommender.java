@@ -114,6 +114,91 @@ public final class TaskContextRecommender {
         return Recommendation.ready(task, reason, confidence, moved);
     }
 
+    /** Builds one occurrence per date for an explicitly requested daily repeat. */
+    public static BatchRecommendation recommendDailyBatch(TaskProposal proposal, List<Task> existingTasks) {
+        List<Task> tasks = existingTasks == null ? new ArrayList<>() : existingTasks;
+        if (proposal == null || !"daily".equalsIgnoreCase(proposal.repeatFrequency)) {
+            return BatchRecommendation.failure("This is not a daily task plan.");
+        }
+        if (proposal.title == null || proposal.title.trim().isEmpty()) {
+            return BatchRecommendation.failure("I need the task name before I can build the daily plan.");
+        }
+        LocalDate from = parseDate(proposal.repeatFrom);
+        LocalDate until = parseDate(proposal.repeatUntil);
+        if (from == null || until == null || until.isBefore(from)) {
+            return BatchRecommendation.failure("I couldn't understand the start and end dates for this daily plan.");
+        }
+        LocalDate today = LocalDate.now();
+        if (from.isBefore(today) || until.isBefore(today)) {
+            return BatchRecommendation.failure("A daily plan cannot be created for dates that have already passed.");
+        }
+        long dayCount = java.time.temporal.ChronoUnit.DAYS.between(from, until) + 1;
+        if (dayCount > 31) {
+            return BatchRecommendation.failure("Daily plans can cover up to 31 days at a time. Please choose a shorter range.");
+        }
+
+        TaskContextSummary context = TaskContextSummary.from(tasks);
+        int duration = proposal.durationMinutes == null
+                ? (context.averageCompletedDurationMinutes == null ? 30 : context.averageCompletedDurationMinutes)
+                : proposal.durationMinutes;
+        duration = Math.max(15, Math.min(720, duration));
+        LocalDateTime requested = parseStart(proposal.requestedStart);
+        if (requested == null) requested = parseStart(proposal.suggestedStart);
+        int preferredMinutes = requested == null
+                ? (context.preferredStartHour == null ? 17 : context.preferredStartHour) * 60
+                : requested.getHour() * 60 + requested.getMinute();
+        LocalDateTime now = LocalDateTime.now().plusMinutes(1);
+
+        Priority priority = Priority.fromString(proposal.priority);
+        if (priority == Priority.NONE) priority = Priority.MEDIUM;
+        String category = proposal.category == null || proposal.category.trim().isEmpty()
+                ? inferCategory(proposal.title) : proposal.category.trim();
+        List<Task> planned = new ArrayList<>();
+        List<Task> simulated = new ArrayList<>(tasks);
+        int alreadyScheduled = 0;
+
+        for (LocalDate date = from; !date.isAfter(until); date = date.plusDays(1)) {
+            boolean exists = false;
+            for (Task task : simulated) {
+                if (task != null && task.title != null && task.date != null
+                        && task.title.trim().equalsIgnoreCase(proposal.title.trim())
+                        && date.toString().equals(task.date)) {
+                    exists = true;
+                    break;
+                }
+            }
+            if (exists) {
+                alreadyScheduled++;
+                continue;
+            }
+
+            LocalDateTime dayStart = date.atStartOfDay();
+            if (date.equals(today) && now.isAfter(dayStart)) dayStart = roundUp(now, SLOT_STEP_MINUTES);
+            LocalDateTime dayEnd = date.atTime(23, 59).minusMinutes(duration);
+            LocalDateTime selected = null;
+            long bestDistance = Long.MAX_VALUE;
+            for (LocalDateTime cursor = roundUp(dayStart, SLOT_STEP_MINUTES);
+                 !cursor.isAfter(dayEnd); cursor = cursor.plusMinutes(SLOT_STEP_MINUTES)) {
+                if (!fits(cursor, duration, simulated, null)) continue;
+                long distance = Math.abs(cursor.getHour() * 60L + cursor.getMinute() - preferredMinutes);
+                if (distance < bestDistance) {
+                    selected = cursor;
+                    bestDistance = distance;
+                    if (distance == 0) break;
+                }
+            }
+            if (selected == null) {
+                return BatchRecommendation.failure("No free slot was found for this task on " + date
+                        + ". Nothing was saved; change the duration or date range and try again.");
+            }
+            Task item = new Task(System.currentTimeMillis() + planned.size(), proposal.title.trim(),
+                    date.toString(), selected.getHour() * 60 + selected.getMinute(), duration,
+                    "", category, priority.storageValue(), false);
+            planned.add(item);
+            simulated.add(item);
+        }
+        return BatchRecommendation.success(planned, alreadyScheduled);
+    }
     private static String adjustmentReason(LocalDateTime target, LocalDateTime requested,
                                            int duration, List<Task> tasks, LocalDateTime now,
                                            LocalDateTime selected) {
@@ -228,6 +313,27 @@ public final class TaskContextRecommender {
         return false;
     }
 
+    public static final class BatchRecommendation {
+        public final List<Task> tasks;
+        public final int alreadyScheduled;
+        public final String failureMessage;
+
+        private BatchRecommendation(List<Task> tasks, int alreadyScheduled, String failureMessage) {
+            this.tasks = tasks;
+            this.alreadyScheduled = alreadyScheduled;
+            this.failureMessage = failureMessage;
+        }
+
+        private static BatchRecommendation success(List<Task> tasks, int alreadyScheduled) {
+            return new BatchRecommendation(tasks, alreadyScheduled, null);
+        }
+
+        private static BatchRecommendation failure(String message) {
+            return new BatchRecommendation(new ArrayList<>(), 0, message);
+        }
+
+        public boolean isAvailable() { return failureMessage == null; }
+    }
     public static final class Recommendation {
         public final Task task;
         public final String reason;

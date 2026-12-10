@@ -32,6 +32,9 @@ public final class TaskProposal {
     public final String deadline;
     public final String suggestedStart;
     public final String requestedStart;
+    public final String repeatFrequency;
+    public final String repeatFrom;
+    public final String repeatUntil;
     public final Integer durationMinutes;
     public final String reason;
     public final String answer;
@@ -41,7 +44,8 @@ public final class TaskProposal {
     public final String clarificationQuestion;
 
     private TaskProposal(Intent intent, String title, String category, String priority,
-                         String deadline, String suggestedStart, String requestedStart, Integer durationMinutes,
+                         String deadline, String suggestedStart, String requestedStart, String repeatFrequency,
+                         String repeatFrom, String repeatUntil, Integer durationMinutes,
                          String reason, String answer, String attachmentContext, double confidence, boolean needsClarification,
                          String clarificationQuestion) {
         this.intent = intent;
@@ -51,6 +55,9 @@ public final class TaskProposal {
         this.deadline = deadline;
         this.suggestedStart = suggestedStart;
         this.requestedStart = requestedStart;
+        this.repeatFrequency = repeatFrequency;
+        this.repeatFrom = repeatFrom;
+        this.repeatUntil = repeatUntil;
         this.durationMinutes = durationMinutes;
         this.reason = reason;
         this.answer = answer;
@@ -75,6 +82,10 @@ public final class TaskProposal {
         String deadline = nullableString(object, "deadline");
         String suggestedStart = nullableString(object, "suggested_start");
         String requestedStart = nullableString(object, "requested_start");
+        String repeatFrequency = nullableString(object, "repeat_frequency");
+        if (repeatFrequency == null) repeatFrequency = "none";
+        String repeatFrom = nullableString(object, "repeat_from");
+        String repeatUntil = nullableString(object, "repeat_until");
         Integer duration = nullableInteger(object, "duration_minutes");
         String reason = nullableString(object, "reason");
         String answer = nullableString(object, "answer");
@@ -97,6 +108,14 @@ public final class TaskProposal {
         }
         if (suggestedStart != null && !isValidLocalDateTime(suggestedStart)) {
             throw new IllegalArgumentException("Invalid suggested start");
+        }
+        if (!"none".equals(repeatFrequency) && !"daily".equals(repeatFrequency)) {
+            throw new IllegalArgumentException("Invalid repeat frequency");
+        }
+        if (repeatFrom != null && !isValidDate(repeatFrom)) throw new IllegalArgumentException("Invalid repeat start date");
+        if (repeatUntil != null && !isValidDate(repeatUntil)) throw new IllegalArgumentException("Invalid repeat end date");
+        if ("daily".equals(repeatFrequency) && (repeatFrom == null || repeatUntil == null)) {
+            throw new IllegalArgumentException("Daily repeat range is missing");
         }
         if (requestedStart != null && !isValidLocalDateTime(requestedStart)) {
             throw new IllegalArgumentException("Invalid requested start");
@@ -122,7 +141,7 @@ public final class TaskProposal {
             throw new IllegalArgumentException("Attachment context is too long");
         }
         return new TaskProposal(intent, title, category, priority, deadline, suggestedStart, requestedStart,
-                duration, reason, answer, attachmentContext, confidence, needsClarification, clarificationQuestion);
+                repeatFrequency, repeatFrom, repeatUntil, duration, reason, answer, attachmentContext, confidence, needsClarification, clarificationQuestion);
     }
 
     public Task toConfirmedTask(long id, String editedTitle, String editedCategory,

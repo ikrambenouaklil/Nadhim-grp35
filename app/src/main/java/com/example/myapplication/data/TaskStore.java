@@ -127,6 +127,21 @@ public class TaskStore {
         return saved;
     }
 
+    /** Saves a planned set of tasks atomically to local storage, then mirrors each to Firestore. */
+    public boolean addAll(List<Task> additions) {
+        if (userTasksKey == null || additions == null || additions.isEmpty()) return false;
+        List<Task> tasks = getAll();
+        Set<Long> ids = new HashSet<>();
+        for (Task task : tasks) ids.add(task.id);
+        for (Task task : additions) {
+            if (task == null) return false;
+            while (!ids.add(task.id)) task.id++;
+            tasks.add(task);
+        }
+        if (!saveAll(tasks)) return false;
+        for (Task task : additions) cloudSave(task);
+        return true;
+    }
     /** Replaces the saved task with the same id. */
     public boolean update(Task updatedTask) {
         List<Task> tasks = getAll();

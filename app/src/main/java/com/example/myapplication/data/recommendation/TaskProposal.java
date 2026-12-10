@@ -14,6 +14,9 @@ public final class TaskProposal {
     public final String deadline;
     public final String suggestedStart;
     public final String requestedStart;
+    public final String repeatFrequency;
+    public final String repeatFrom;
+    public final String repeatUntil;
     public final Integer durationMinutes;
     public final String reason;
     public final double confidence;
@@ -21,7 +24,8 @@ public final class TaskProposal {
     public final String clarificationQuestion;
 
     private TaskProposal(String intent, String title, String category, String priority,
-                         String deadline, String suggestedStart, String requestedStart, Integer durationMinutes,
+                         String deadline, String suggestedStart, String requestedStart, String repeatFrequency,
+                         String repeatFrom, String repeatUntil, Integer durationMinutes,
                          String reason, double confidence, boolean needsClarification,
                          String clarificationQuestion) {
         this.intent = intent;
@@ -31,6 +35,9 @@ public final class TaskProposal {
         this.deadline = deadline;
         this.suggestedStart = suggestedStart;
         this.requestedStart = requestedStart;
+        this.repeatFrequency = repeatFrequency;
+        this.repeatFrom = repeatFrom;
+        this.repeatUntil = repeatUntil;
         this.durationMinutes = durationMinutes;
         this.reason = reason;
         this.confidence = confidence;
@@ -57,7 +64,8 @@ public final class TaskProposal {
                 nullableValue(object, "category"), nullableValue(object, "priority"),
                 nullableValue(object, "deadline"), nullableValue(object, "suggested_start"),
                 nullableValue(object, "requested_start"),
-                duration, nullableValue(object, "reason"), confidence,
+                nullableValue(object, "repeat_frequency"), nullableValue(object, "repeat_from"),
+                nullableValue(object, "repeat_until"), duration, nullableValue(object, "reason"), confidence,
                 object.optBoolean("needs_clarification", false),
                 nullableValue(object, "clarification_question"));
     }
@@ -66,7 +74,7 @@ public final class TaskProposal {
         String requestedStart = task.date + "T" + String.format(java.util.Locale.ROOT, "%02d:%02d",
                 task.minutes / 60, task.minutes % 60);
         return new TaskProposal("create_task", task.title, task.category, task.priority,
-                task.deadline, requestedStart, requestedStart, suggestedDuration,
+                task.deadline, requestedStart, requestedStart, "none", null, null, suggestedDuration,
                 reason, 0.9, false, null);
     }
 
@@ -79,7 +87,7 @@ public final class TaskProposal {
         return new TaskProposal("create_task", task.title,
                 modelProposal == null || modelProposal.category == null ? task.category : modelProposal.category,
                 modelProposal == null || modelProposal.priority == null ? task.priority : modelProposal.priority,
-                task.deadline, start, requestedStart,
+                task.deadline, start, requestedStart, "none", null, null,
                 modelProposal == null || modelProposal.durationMinutes == null
                         ? task.duration : modelProposal.durationMinutes,
                 modelProposal == null ? "" : modelProposal.reason,
